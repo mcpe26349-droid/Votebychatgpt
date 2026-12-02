@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top Vote - Khối K51 PTT</title>
+<style>
+:root{--bg:#081226;--card:#111f3b;--line:#263b61;--txt:#eef4ff;--muted:#a9bad8;--a:#6ee7ff;--b:#9b8cff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:radial-gradient(ellipse at top,#18315c,#081226 60%);color:var(--txt);min-height:100vh}
+header{text-align:center;padding:34px 16px 20px}h1{font-size:clamp(25px,5vw,42px);margin:0;color:#fff;text-shadow:0 0 22px #53cfff}header p{color:var(--muted);margin:9px 0}
+nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 12px 20px}button{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;color:#071326;background:linear-gradient(120deg,var(--a),#a9a1ff)}button.secondary{background:#1b2d4d;color:var(--txt);border:1px solid var(--line)}
+main{max-width:1050px;margin:auto;padding:0 14px 40px}.panel{background:#101e38dd;border:1px solid var(--line);border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 12px 35px #0004}
+h2{margin:0 0 15px;font-size:21px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.classcard{background:linear-gradient(145deg,#1a3157,#101d36);border:1px solid #34517d;border-radius:16px;padding:16px;text-align:center}
+.classcard strong{display:block;font-size:25px}.count{font-size:27px;color:var(--a);font-weight:800;margin:7px 0}.classcard button{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row input,.row select{flex:1;min-width:180px}
+input,select{background:#09162b;color:white;border:1px solid #365078;border-radius:11px;padding:12px;font:inherit;width:100%;margin:5px 0}
+.status{margin-top:12px;color:var(--a);min-height:24px}.hidden{display:none!important}.small{font-size:13px;color:var(--muted)}.leader{color:#ffe28a}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+footer{text-align:center;color:#8095b8;padding:10px}
+</style></head><body>
+<header><h1>🏆 TOP VOTE CHO KHỐI K51 PTT</h1><p>Bảng xếp hạng bình chọn các lớp</p></header>
+<nav><button onclick="show('home')">Trang chủ</button><button class="secondary" onclick="show('vip')">Mua VIP / Code VIP</button><button class="secondary" onclick="show('adminLogin')">Admin Service</button></nav>
+<main>
+<section id="home" class="panel"><h2>📊 Bảng xếp hạng</h2><div id="classes" class="grid"></div><p class="small">Mỗi tài khoản chỉ được bình chọn một lần. Số vote được cập nhật trực tuyến.</p><div id="voteStatus" class="status"></div></section>
+<section id="vip" class="panel hidden"><h2>💎 Mua VIP / Nhập Code VIP</h2><p class="small">Nhập mã và chọn lớp muốn nhận số vote.</p><div class="row"><input id="vipCode" placeholder="Nhập code VIP"><select id="vipClass"></select><button onclick="redeem()">Xác nhận</button></div><div id="vipStatus" class="status"></div></section>
+<section id="adminLogin" class="panel hidden"><h2>🔐 Admin Service</h2><p class="small">Đăng nhập bằng tài khoản quản trị Firebase đã được cấp quyền admin. Mật khẩu adminvncode cần được đặt trong Firebase Authentication, không nhúng trong mã nguồn.</p><input id="adminEmail" type="email" placeholder="Email quản trị"><input id="adminPass" type="password" placeholder="Mật khẩu"><button onclick="adminLogin()">Xác nhận</button><div id="loginStatus" class="status"></div></section>
+<section id="admin" class="panel hidden"><h2>⚙️ Admin Dashboard</h2><div class="tabs"><button onclick="loadCodes()">Làm mới danh sách code</button><button class="secondary" onclick="logout()">Đăng xuất</button></div><h3>Tạo code VIP</h3><div class="row"><input id="newCode" placeholder="Tên code mới"><select id="newVotes"><option value="1">1 vote</option><option value="5">5 vote</option><option value="10">10 vote</option><option value="20">20 vote</option><option value="50">50 vote</option><option value="100">100 vote</option></select><button onclick="createCode()">Lưu code</button></div><div id="adminStatus" class="status"></div><h3>Danh sách code</h3><div id="codeList">Đang tải...</div></section>
+</main><footer>K51 PTT • Vote được đồng bộ qua Firebase</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getDatabase,ref,onValue} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+
+// Điền cấu hình Firebase Web App của bạn tại đây (Firebase Console > Project settings).
+const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",databaseURL:"https://ybquy-4b796-default-rtdb.firebaseio.com",projectId:"ybquy-4b796",appId:"YOUR_APP_ID"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),functions=getFunctions(app);
+const classes=["A1","A2","A3","A4","A5","D1","D2","D3","D4","D5","D6","D7"];
+const voteCall=httpsCallable(functions,"castVote"),redeemCall=httpsCallable(functions,"redeemVip"),createCall=httpsCallable(functions,"createVipCode"),listCall=httpsCallable(functions,"listVipCodes");
+window.show=(id)=>{["home","vip","adminLogin","admin"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id))};
+function fillSelect(id){document.getElementById(id).innerHTML=classes.map(c=>`<option>${c}</option>`).join("")}
+fillSelect("vipClass");
+signInAnonymously(auth).catch(e=>console.error(e));
+onValue(ref(db,"voteCounts"),snap=>{const counts=snap.val()||{};const sorted=[...classes].sort((a,b)=>(counts[b]||0)-(counts[a]||0));document.getElementById("classes").innerHTML=sorted.map((c,i)=>`<div class="classcard"><strong>${i===0?"🏆 ":""}${c}</strong><div class="count">${Number(counts[c]||0).toLocaleString("vi-VN")}</div><button onclick="vote('${c}')">Vote ${c}</button></div>`).join("")});
+window.vote=async c=>{const el=document.getElementById("voteStatus");try{await voteCall({className:c});el.textContent="Đã ghi nhận vote cho "+c+"!";}catch(e){el.textContent=e.message.includes("already")?"Tài khoản này đã vote trước đó.":(e.message||"Không thể vote, vui lòng thử lại.");}};
+window.redeem=async()=>{const el=document.getElementById("vipStatus"),code=document.getElementById("vipCode").value.trim(),className=document.getElementById("vipClass").value;if(!code){el.textContent="Vui lòng nhập code.";return}try{const r=await redeemCall({code,className});el.textContent="Đã áp dụng thành công! +"+r.data.votes+" vote cho "+className+".";}catch(e){const m=(e.message||"").toLowerCase();el.textContent=m.includes("used")?"Code hết hiệu lực, vui lòng mua code mới.":m.includes("invalid")?"Code không khả dụng, vui lòng mua code vip.":e.message;}};
+window.adminLogin=async()=>{const el=document.getElementById("loginStatus");try{await signInWithEmailAndPassword(auth,document.getElementById("adminEmail").value,document.getElementById("adminPass").value);const token=await auth.currentUser.getIdTokenResult(true);if(!token.claims.admin){await signOut(auth);throw Error("Tài khoản chưa được cấp quyền Admin.");}show("admin");loadCodes();}catch(e){el.textContent=e.message;}};
+window.logout=async()=>{await signOut(auth);await signInAnonymously(auth);show("home")};
+window.createCode=async()=>{const el=document.getElementById("adminStatus");try{await createCall({code:document.getElementById("newCode").value.trim(),votes:Number(document.getElementById("newVotes").value)});el.textContent="Đã lưu code thành công.";document.getElementById("newCode").value="";loadCodes();}catch(e){el.textContent=e.message;}};
+window.loadCodes=async()=>{const el=document.getElementById("codeList");el.textContent="Đang tải...";try{const r=await listCall();const codes=r.data.codes||[];el.innerHTML=codes.length?`<table><tr><th>Code</th><th>Vote</th><th>Trạng thái</th><th>Lớp đã nhận</th></tr>${codes.map(x=>`<tr><td>${escapeHtml(x.code)}</td><td>${x.votes}</td><td>${x.used?"Đã dùng":"Còn hiệu lực"}</td><td>${x.className||"—"}</td></tr>`).join("")}</table>`:"Chưa có code nào.";}catch(e){el.textContent=e.message;}};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+</script></body></html>
